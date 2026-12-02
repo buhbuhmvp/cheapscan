@@ -1,0 +1,16 @@
+bg=#282828
+bg_alt=#32302f
+surface=#1d2021
+text=#ebdbb2
+text_dim=#a89984
+accent=#fabd2f
+accent_text=#282828
+border=#3c3836
+hover=#3c3836
+pressed=#1b1b1b
+focus=#fe8019
+ok=#b8bb26
+warn=#fabd2f
+danger=#fb4934
+selection=#504945
+selection_text=#fbf1c7

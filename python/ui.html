@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cheapscan — under $10 growth desk</title>
+<style>
+  :root{
+    --bg:#11151c; --bg-alt:#171d26; --surface:#0d1117; --text:#e6edf3; --dim:#8b98a5;
+    --accent:#3b82f6; --accent-text:#fff; --border:#232c38; --ok:#22c55e; --no:#ef4444;
+    --c1:#3b82f6; --c2:#171d26; --c3:#0d1117;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif;
+    overflow-x:hidden}
+  #bg{position:fixed;inset:0;z-index:0;opacity:.28;pointer-events:none}
+  #veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.80))}
+  .wrap{position:relative;z-index:2;max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+
+  header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{font-size:20px;font-weight:700;letter-spacing:.01em}
+  .brand span{color:var(--accent)}
+  .spacer{flex:1}
+  select,button,input{font-family:inherit}
+  select{background:var(--surface);color:var(--text);border:1px solid var(--border);
+    border-radius:8px;padding:8px 10px;font-size:13px}
+  button{background:var(--accent);color:var(--accent-text);border:0;border-radius:8px;
+    padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:.02em}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  button:disabled{opacity:.45;cursor:default}
+
+  nav{display:flex;gap:8px;margin-bottom:18px}
+  nav button{background:transparent;border:1px solid var(--border);color:var(--dim);
+    font-weight:600}
+  nav button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+
+  .panel{background:color-mix(in srgb,var(--surface) 82%,transparent);
+    border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;
+    backdrop-filter:blur(8px)}
+  .panel h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.16em;
+    color:var(--dim);font-weight:600}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
+  .field input{background:var(--surface);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:8px 10px;font-size:14px;width:118px;
+    font-family:ui-monospace,Consolas,monospace}
+  .field input:focus{outline:none;border-color:var(--accent)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:right;font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;
+    color:var(--dim);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent);
+    text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .sym{font-weight:700;color:var(--accent)}
+  .pos{color:var(--ok)} .neg{color:var(--no)} .mute{color:var(--dim)}
+  /* buy / watch / pass calls - the tooltip carries the reasons, the badge is the summary */
+  .call{font-size:.66rem;font-weight:700;letter-spacing:.07em;padding:2px 8px;
+    border-radius:999px;border:1px solid;white-space:nowrap;cursor:help}
+  .cbuy{color:#34d399;border-color:#1d4033;background:rgba(52,211,153,.10)}
+  .cwatch{color:#fbbf24;border-color:#4a3a1d;background:rgba(251,191,36,.10)}
+  .cpass{color:#fb7185;border-color:#43222a;background:rgba(251,113,133,.10)}
+  .bar{height:5px;border-radius:3px;background:color-mix(in srgb,var(--border) 70%,transparent);
+    overflow:hidden;min-width:54px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  #status{font-size:12.5px;color:var(--dim);margin-left:auto}
+  .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .hint{color:var(--dim);font-size:12.5px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;
+    font-weight:700;letter-spacing:.06em}
+  .pill.buy{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+  .pill.pass{background:color-mix(in srgb,var(--no) 22%,transparent);color:var(--no)}
+</style>
+  <meta name="description" content="Pulls live small-cap universes, keeps everything at or under the max price, then streams each one as it is analysed — growth, target upside, 5-year…">
+  <meta property="og:description" content="Pulls live small-cap universes, keeps everything at or under the max price, then streams each one as it is analysed — growth, target upside, 5-year…">
+  <meta name="twitter:card" content="summary">
+  <meta property="og:title" content="cheapscan — under $10 growth desk">
+  <meta name="robots" content="index,follow">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "headline": "cheapscan — under $10 growth desk", "description": "Pulls live small-cap universes, keeps everything at or under the max price, then streams each one as it is analysed — growth, target upside, 5-year…", "inLanguage": "en"}</script>
+</head>
+<body>
+<div id="bg"></div><div id="veil"></div>
+<div class="wrap">
+
+  <header>
+    <div class="brand">cheap<span>scan</span> <span style="font-size:12px;color:var(--dim);
+      font-weight:400">under $10 growth desk</span></div>
+    <div class="spacer"></div>
+    <select id="theme" title="theme"></select>
+    <select id="pattern" title="background pattern"></select>
+    <button class="ghost" id="shake" title="shuffle background">↻ bg</button>
+  </header>
+
+  <nav>
+    <button data-tab="stream" class="on">Under $10 stream</button>
+    <button data-tab="report">Single report</button>
+    <button data-tab="calc">Growth calculator</button>
+  </nav>
+
+  <!-- STREAM -->
+  <section id="tab-stream">
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label>max price</label><input id="maxp" value="10" ></div>
+        <div class="field"><label>how many</label><input id="limit" value="20"></div>
+        <div class="field"><label>refresh (s)</label><input id="ivl" value="15"></div>
+        <button id="go">Stream it</button>
+        <button id="stop" class="ghost" disabled>Stop</button>
+        <span id="status">idle</span>
+      </div>
+      <p class="hint">Pulls live small-cap universes, keeps everything at or under the max
+      price, then streams each one as it is analysed — growth, target upside, 5-year
+      projection. Click a row for the full Buffett report.</p>
+    </div>
+    <div class="panel">
+      <h2>Cheap and growing</h2>
+      <table>
+        <thead><tr>
+          <th>Symbol</th><th>Call</th><th>Price</th><th>Earn gr</th><th>Rev gr</th>
+          <th>Target up</th><th>P/E</th><th>5y proj</th><th>Growth</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="8" class="mute">Nothing yet — hit Stream it.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="tab-report" style="display:none">
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label>symbol</label><input id="sym" value="KO" style="width:130px"></div>
+        <button id="test">Test it</button>
+        <span id="rstatus" class="hint"></span>
+      </div>
+    </div>
+    <div id="rout"></div>
+  </section>
+
+  <!-- CALC -->
+  <section id="tab-calc" style="display:none">
+    <div class="panel">
+      <div class="row">
+        <div class="field"><label>amount bought ($)</label><input id="amt" value="1000"></div>
+        <div class="field"><label>growth %/yr</label><input id="gr" value="15"></div>
+        <div class="field"><label>dividend %/yr</label><input id="dy" value="0"></div>
+        <div class="field"><label>years</label><input id="yrs" value="10"></div>
+        <button id="calc">Calculate</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Projected value</h2>
+        <div class="big" id="fv">—</div>
+        <p class="hint" id="fvhint"></p>
+      </div>
+      <div class="panel">
+        <h2>Growth path</h2>
+        <div id="bars"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Year by year</h2>
+      <table><thead><tr><th>Year</th><th>Value</th><th>Gain</th><th>Multiple</th></tr></thead>
+      <tbody id="calcrow"></tbody></table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+const money = v => (typeof v === 'number' && isFinite(v))
+  ? '$' + v.toLocaleString(undefined,{maximumFractionDigits:2}) : '—';
+const pctf  = v => (typeof v === 'number' && isFinite(v))
+  ? (v>0?'+':'') + v.toFixed(1) + '%' : '—';
+const cls   = v => v>0 ? 'pos' : (v<0 ? 'neg' : 'mute');
+// The badge is the summary; the tooltip is the argument. A verdict that cannot show its
+// reasons is just a colour, and colours are easy to trust for the wrong reason.
+function callBadge(v){
+  if(!v || !v.call) return '<span class="mute">—</span>';
+  const k = v.call === 'BUY' ? 'cbuy' : (v.call === 'PASS' ? 'cpass' : 'cwatch');
+  const why = (v.reasons || []).concat(v.missing || []).join(' · ')
+    .replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  return `<span class="call ${k}" title="${why}">${v.call}</span>`;
+}
+
+/* ---------------- theme + backgrounds (from the theme project) ---------------- */
+let THEMES = [], PATTERNS = [], curPat = 0;
+
+function applyTheme(t){
+  if(!t) return;
+  const r = document.documentElement.style;
+  for(const [k,v] of Object.entries(t.colors)) r.setProperty('--'+k.replace(/_/g,'-'), v);
+  r.setProperty('--c1', t.colors.accent || '#3b82f6');
+  r.setProperty('--c2', t.colors.bg_alt || '#171d26');
+  r.setProperty('--c3', t.colors.surface || '#0d1117');
+  applyPattern(curPat);
+  localStorage.setItem('cs.theme', t.name);
+}
+
+function applyPattern(i){
+  if(!PATTERNS.length) return;
+  curPat = ((i % PATTERNS.length) + PATTERNS.length) % PATTERNS.length;
+  const p = PATTERNS[curPat];
+  const bg = el('bg');
+  bg.removeAttribute('style');
+  for(const [k,v] of Object.entries(p.decls)) bg.style.setProperty(k, v);
+  el('pattern').value = String(curPat);
+  localStorage.setItem('cs.pattern', String(curPat));
+}
+
+async function loadThemeKit(){
+  try{
+    const t = await (await fetch('/api/themes')).json();
+    THEMES = t.themes || [];
+    el('theme').innerHTML = THEMES.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
+    const saved = localStorage.getItem('cs.theme');
+    const idx = Math.max(0, THEMES.findIndex(x=>x.name===saved));
+    el('theme').value = String(idx);
+    applyTheme(THEMES[idx]);
+  }catch(e){ console.warn('themes', e); }
+  try{
+    const p = await (await fetch('/api/patterns?n=48')).json();
+    PATTERNS = p.patterns || [];
+    el('pattern').innerHTML = PATTERNS.map((x,i)=>`<option value="${i}">${x.id}</option>`).join('');
+    const saved = parseInt(localStorage.getItem('cs.pattern')||'0',10);
+    applyPattern(isNaN(saved)?0:saved);
+  }catch(e){ console.warn('patterns', e); }
+}
+
+el('theme').addEventListener('change', e => applyTheme(THEMES[+e.target.value]));
+el('pattern').addEventListener('change', e => applyPattern(+e.target.value));
+el('shake').addEventListener('click', () => applyPattern(Math.floor(Math.random()*PATTERNS.length)));
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  for(const t of ['stream','report','calc'])
+    el('tab-'+t).style.display = (t === b.dataset.tab) ? 'block' : 'none';
+  if(b.dataset.tab==='calc') runCalc();
+}));
+
+/* ---------------- streaming scanner (live, re-scans every N seconds) ---------------- */
+const rowMap = new Map();
+
+function upsertRow(d){
+  if(!d || !d.symbol) return;
+  let tr = rowMap.get(d.symbol);
+  if(!tr){
+    tr = document.createElement('tr');
+    rowMap.set(d.symbol, tr);
+    el('rows').appendChild(tr);
+    tr.addEventListener('click', () => { el('sym').value = d.symbol;
+      document.querySelector('nav button[data-tab="report"]').click(); testSym(); });
+  }
+  if(d.error || typeof d.price !== 'number'){
+    // a miss on one symbol must not delete the rows already on screen
+    tr.innerHTML = `<td class="sym">${d.symbol}</td>` +
+      `<td colspan="8" class="mute">${d.error || 'no data'}</td>`;
+    return;
+  }
+  tr.innerHTML =
+    `<td class="sym">${d.symbol}</td>` +
+    `<td>${callBadge(d.verdict)}</td>` +
+    `<td>${money(d.price)}</td>` +
+    `<td class="${cls(d.earnings_growth)}">${pctf(d.earnings_growth)}</td>` +
+    `<td class="${cls(d.revenue_growth)}">${pctf(d.revenue_growth)}</td>` +
+    `<td class="${cls(d.target_upside)}">${pctf(d.target_upside)}</td>` +
+    `<td>${typeof d.pe === 'number' ? d.pe.toFixed(1)+'x' : '—'}</td>` +
+    `<td>${money(d.proj5)}</td>` +
+    `<td>${d.growth_score==null
+        ? '<span class="mute" title="needs two of earnings/revenue/targets">—</span>'
+        : `<div class="bar" title="${d.growth_score} from ${d.components} component(s)">` +
+          `<i style="width:${Math.max(2,Math.min(100,d.growth_score))}%"></i></div>`}</td>`;
+}
+
+let es = null, nextTimer = null, countdown = null, live = false, cycleNo = 0;
+
+function clearTimers(){
+  if(nextTimer){ clearTimeout(nextTimer); nextTimer = null; }
+  if(countdown){ clearInterval(countdown); countdown = null; }
+  if(es){ es.close(); es = null; }
+}
+
+function scheduleNext(sec){
+  let left = Math.round(sec);
+  el('status').textContent = `cycle ${cycleNo} done · next scan in ${left}s`;
+  if(countdown) clearInterval(countdown);
+  countdown = setInterval(() => {
+    left -= 1;
+    el('status').textContent = `cycle ${cycleNo} done · next scan in ${Math.max(0, left)}s`;
+    if(left <= 0){ clearInterval(countdown); countdown = null; startCycle(); }
+  }, 1000);
+}
+
+function startCycle(){
+  if(es){ es.close(); es = null; }
+  if(!live) return;
+  const max = el('maxp').value || '10';
+  const lim = el('limit').value || '20';
+  const ivl = parseFloat(el('ivl').value || '0');
+  cycleNo += 1;
+  if(cycleNo === 1){ el('rows').innerHTML = ''; rowMap.clear(); }
+  el('status').textContent = `cycle ${cycleNo} — scanning…`;
+  es = new EventSource(`/api/cheap?max=${encodeURIComponent(max)}` +
+                       `&limit=${encodeURIComponent(lim)}&interval=0`);
+  es.onmessage = ev => {
+    let d; try { d = JSON.parse(ev.data); } catch(e){ return; }
+    if(d.type === 'found'){
+      el('status').textContent = `${d.candidates} at $${d.max} or less · cycle ${cycleNo}`;
+    } else if(d.type === 'stock'){
+      upsertRow(d);
+      el('status').textContent = `cycle ${cycleNo} · ${d.seen}/${d.total}`;
+    } else if(d.type === 'error'){
+      el('status').textContent = d.error;
+    } else if(d.type === 'done'){
+      if(es){ es.close(); es = null; }
+      el('status').textContent = `cycle ${cycleNo} · ${d.total} analysed`;
+      if(ivl > 0 && live){ scheduleNext(ivl); }
+      else { live = false; el('go').disabled = false; el('stop').disabled = true; }
+    }
+  };
+  es.onerror = () => {
+    if(es){ es.close(); es = null; }
+    if(live){ el('status').textContent = `cycle ${cycleNo} error · retrying…`; scheduleNext(5); }
+    else { el('status').textContent = 'stream closed';
+           el('go').disabled = false; el('stop').disabled = true; }
+  };
+}
+
+el('go').addEventListener('click', () => {
+  clearTimers();
+  live = true; cycleNo = 0;
+  el('go').disabled = true; el('stop').disabled = false;
+  startCycle();
+});
+
+el('stop').addEventListener('click', () => {
+  live = false; clearTimers();
+  el('status').textContent = `stopped after cycle ${cycleNo}`;
+  el('go').disabled = false; el('stop').disabled = true;
+});
+
+/* ---------------- single report ---------------- */
+async function testSym(){
+  const s = (el('sym').value||'').trim().toUpperCase();
+  if(!s) return;
+  el('rstatus').textContent = 'fetching ' + s + ' …';
+  try{
+    const d = await (await fetch('/api/report?symbol='+encodeURIComponent(s))).json();
+    if(!d.ok){ el('rout').innerHTML = `<div class="panel"><p class="neg">${d.error}</p></div>`;
+      el('rstatus').textContent=''; return; }
+    const rows = d.criteria.map(c =>
+      `<tr><td>${c.name}</td><td class="${c.tested?(c.passed?'pos':'neg'):'mute'}">${c.detail}</td></tr>`).join('');
+    const warns = d.warnings.map(w=>`<tr><td colspan="2" class="mute">! ${w}</td></tr>`).join('');
+    const worth = d.has_intrinsic ? `<div class="panel"><h2>Owner-earnings value</h2>
+      <div class="big">${money(d.intrinsic)}</div><p class="hint">price ${money(d.price)} ·
+      ${Math.abs(d.margin_of_safety).toFixed(0)}% ${d.margin_of_safety>=0?'below':'above'} value</p></div>` : '';
+    el('rout').innerHTML = `
+      <div class="panel"><h2>${d.symbol} · ${d.name}</h2>
+        <div class="big"><span class="pill ${d.verdict==='BUY AND HOLD'?'buy':'pass'}">${d.verdict}</span></div>
+        <p class="hint">${d.tested} tested · score ${Math.round(d.score)}/100 · treasury ${d.treasury.toFixed(2)}%</p></div>
+      <div class="panel"><table>${rows}${warns}</table></div>${worth}`;
+    el('rstatus').textContent = '';
+  }catch(e){ el('rstatus').textContent = 'error: ' + e; }
+}
+el('test').addEventListener('click', testSym);
+el('sym').addEventListener('keydown', e => { if(e.key==='Enter') testSym(); });
+
+/* ---------------- calculator ---------------- */
+async function runCalc(){
+  const q = new URLSearchParams({amount: el('amt').value, growth: el('gr').value,
+                                 div: el('dy').value, years: el('yrs').value});
+  try{
+    const d = await (await fetch('/api/calc?'+q)).json();
+    if(!d.ok){ el('fv').textContent = '—'; el('fvhint').textContent = d.error || ''; return; }
+    el('fv').textContent = money(d.future_value);
+    el('fvhint').textContent =
+      `${money(d.amount)} → ${money(d.future_value)} in ${d.years} years ` +
+      `(${d.multiple.toFixed(2)}x, ${money(d.gain)} gain, ${d.cagr.toFixed(1)}% CAGR)`;
+    el('bars').innerHTML = d.schedule.filter((_,i)=>i%Math.max(1,Math.round(d.schedule.length/8))===0)
+      .map(r => { const h = Math.max(6, Math.round(100*r.value/d.future_value));
+        return `<div style="display:flex;align-items:center;gap:8px;margin:5px 0">
+          <span class="mute" style="width:44px;font-size:11px">y${r.year}</span>
+          <div style="flex:1;height:14px;background:color-mix(in srgb,var(--border) 60%,transparent);border-radius:3px">
+            <i style="display:block;height:100%;width:${h}%;background:var(--accent);border-radius:3px"></i></div>
+          <span style="width:86px;text-align:right;font-size:12px">${money(r.value)}</span></div>`; }).join('');
+    el('calcrow').innerHTML = d.schedule.map(r =>
+      `<tr><td>${r.year}</td><td>${money(r.value)}</td>
+       <td class="pos">${money(r.gain)}</td><td>${r.multiple.toFixed(2)}x</td></tr>`).join('');
+  }catch(e){ el('fvhint').textContent = 'error: ' + e; }
+}
+el('calc').addEventListener('click', runCalc);
+
+loadThemeKit();
+</script>
+</body>
+</html>

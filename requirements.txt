@@ -1,0 +1,6 @@
+# Runtime dependencies for CheapScan
+# Generated from the project's own import statements.
+# Install:  python -m pip install -r requirements.txt
+
+PyQt5
+requests
